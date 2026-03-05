@@ -39,7 +39,9 @@ export type AgentType =
   | 'zencoder'
   | 'pochi'
   | 'adal'
+  | 'purecode-ai'
   | 'universal';
+
 
 export interface Skill {
   name: string;

@@ -392,6 +392,15 @@ export const agents: Record<AgentType, AgentConfig> = {
       return existsSync(join(home, '.adal'));
     },
   },
+  'purecode-ai':{
+    name: 'purecode-ai',
+    displayName: 'Purecode AI',
+    skillsDir: '.agents/skills',
+    globalSkillsDir: join(home, '.purecode/skills'),
+    detectInstalled: async () => {
+      return existsSync(join(home, '.purecode'));
+    },
+  },
   universal: {
     name: 'universal',
     displayName: 'Universal',
@@ -399,7 +408,7 @@ export const agents: Record<AgentType, AgentConfig> = {
     globalSkillsDir: join(configHome, 'agents/skills'),
     showInUniversalList: false,
     detectInstalled: async () => false,
-  },
+  }
 };
 
 export async function detectInstalledAgents(): Promise<AgentType[]> {
