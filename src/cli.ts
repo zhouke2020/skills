@@ -35,6 +35,7 @@ const BOLD = '\x1b[1m';
 // 256-color grays - visible on both light and dark backgrounds
 const DIM = '\x1b[38;5;102m'; // darker gray for secondary text
 const TEXT = '\x1b[38;5;145m'; // lighter gray for primary text
+const YELLOW = '\x1b[33m';
 
 const LOGO_LINES = [
   '███████╗██╗  ██╗██╗██╗     ██╗     ███████╗',
@@ -117,7 +118,7 @@ ${BOLD}Manage Skills:${RESET}
 
 ${BOLD}Updates:${RESET}
   check                Check for available skill updates
-  update               Update all skills to latest versions
+  update [name]        Update skills (all or a single skill by name)
 
 ${BOLD}Project:${RESET}
   experimental_install Restore skills from skills-lock.json
@@ -170,6 +171,7 @@ ${BOLD}Examples:${RESET}
   ${DIM}$${RESET} skills find typescript               ${DIM}# search by keyword${RESET}
   ${DIM}$${RESET} skills check
   ${DIM}$${RESET} skills update
+  ${DIM}$${RESET} skills update my-skill              ${DIM}# update a single skill${RESET}
   ${DIM}$${RESET} skills experimental_install            ${DIM}# restore from skills-lock.json${RESET}
   ${DIM}$${RESET} skills init my-skill
   ${DIM}$${RESET} skills experimental_sync              ${DIM}# sync from node_modules${RESET}
@@ -497,8 +499,15 @@ async function runCheck(args: string[] = []): Promise<void> {
   console.log();
 }
 
-async function runUpdate(): Promise<void> {
-  console.log(`${TEXT}Checking for skill updates...${RESET}`);
+async function runUpdate(args: string[] = []): Promise<void> {
+  // Parse optional skill name argument (first non-flag argument)
+  const targetSkillName = args.find((a) => !a.startsWith('-'));
+
+  if (targetSkillName) {
+    console.log(`${TEXT}Checking for updates to ${targetSkillName}...${RESET}`);
+  } else {
+    console.log(`${TEXT}Checking for skill updates...${RESET}`);
+  }
   console.log();
 
   const lock = readSkillLock();
@@ -510,6 +519,15 @@ async function runUpdate(): Promise<void> {
     return;
   }
 
+  // If a specific skill name was provided, validate it exists
+  if (targetSkillName) {
+    if (!lock.skills[targetSkillName]) {
+      console.log(`${YELLOW}Skill "${targetSkillName}" is not installed.${RESET}`);
+      console.log(`${DIM}Installed skills: ${skillNames.join(', ')}${RESET}`);
+      process.exit(1);
+    }
+  }
+
   // Get GitHub token from user's environment for higher rate limits
   const token = getGitHubToken();
 
@@ -517,7 +535,10 @@ async function runUpdate(): Promise<void> {
   const updates: Array<{ name: string; source: string; entry: SkillLockEntry }> = [];
   const skipped: SkippedSkill[] = [];
 
-  for (const skillName of skillNames) {
+  // When targeting a single skill, only check that one
+  const skillsToCheck = targetSkillName ? [targetSkillName] : skillNames;
+
+  for (const skillName of skillsToCheck) {
     const entry = lock.skills[skillName];
     if (!entry) continue;
 
@@ -538,7 +559,7 @@ async function runUpdate(): Promise<void> {
     }
   }
 
-  const checkedCount = skillNames.length - skipped.length;
+  const checkedCount = skillsToCheck.length - skipped.length;
 
   if (checkedCount === 0) {
     console.log(`${DIM}No skills to check.${RESET}`);
@@ -686,7 +707,7 @@ async function main(): Promise<void> {
       break;
     case 'update':
     case 'upgrade':
-      runUpdate();
+      runUpdate(restArgs);
       break;
     case '--help':
     case '-h':

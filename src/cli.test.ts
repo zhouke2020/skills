@@ -84,5 +84,22 @@ describe('skills CLI', () => {
       const output = runCliOutput(['update']);
       expect(hasLogo(output)).toBe(false);
     }, 60000);
+
+    it('should not display logo for update with skill name', () => {
+      const output = runCliOutput(['update', 'my-skill']);
+      expect(hasLogo(output)).toBe(false);
+    }, 60000);
+  });
+
+  describe('help text', () => {
+    it('should document update with optional name argument', () => {
+      const output = runCliOutput(['--help']);
+      expect(output).toContain('update [name]');
+    });
+
+    it('should include single skill update example', () => {
+      const output = runCliOutput(['--help']);
+      expect(output).toContain('update my-skill');
+    });
   });
 });
