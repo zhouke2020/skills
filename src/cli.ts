@@ -579,15 +579,20 @@ async function runUpdate(): Promise<void> {
 
       // Convert git URL to tree URL with path
       // https://github.com/owner/repo.git -> https://github.com/owner/repo/tree/main/path
+      // git@github.com:owner/repo.git -> git@github.com:owner/repo.git/tree/main/path
       installUrl = update.entry.sourceUrl.replace(/\.git$/, '').replace(/\/$/, '');
       installUrl = `${installUrl}/tree/main/${skillFolder}`;
     }
 
-    // Use skills CLI to reinstall with -g -y flags
-    const result = spawnSync('npx', ['-y', 'skills', 'add', installUrl, '-g', '-y'], {
-      stdio: ['inherit', 'pipe', 'pipe'],
-      shell: process.platform === 'win32',
-    });
+    // Use the current process to reinstall with -g -y flags
+    const result = spawnSync(
+      process.execPath,
+      [...process.execArgv, process.argv[1], 'add', installUrl, '-g', '-y'],
+      {
+        stdio: ['inherit', 'pipe', 'pipe'],
+        shell: process.platform === 'win32',
+      }
+    );
 
     if (result.status === 0) {
       successCount++;
